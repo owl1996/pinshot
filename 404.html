@@ -1,0 +1,113 @@
+<!doctype html>
+<!--
+  PINSHOT(TM) · (c) 2026 PINSHOT. All rights reserved.
+  PINSHOT has moved to https://pinshotgame.pages.dev/
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1012">
+<meta name="copyright" content="© 2026 PINSHOT. All rights reserved.">
+<title>Pinshot has moved</title>
+<link rel="canonical" href="https://pinshotgame.pages.dev/">
+<meta name="pinshot-bascule" content="https://pinshotgame.pages.dev/">
+<link rel="manifest" href="/pinshot/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/pinshot/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/pinshot/icons/apple-touch-icon-180.png">
+<style>:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#0e1012;color:#f2f4f5;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+h1{margin:0;font-size:44px;font-style:italic;font-weight:900;letter-spacing:.02em;text-transform:uppercase}
+h1 span{color:#ffc72c}
+p,ol{margin:0;font-size:17px;line-height:1.45}
+ol{text-align:left;padding-left:1.4em}
+b{color:#ffc72c;font-weight:700}
+.muted{color:#9aa3ab}
+.btn{display:inline-block;margin-top:6px;padding:14px 26px;border:2px solid #ffc72c;border-radius:999px;background:#ffc72c;color:#1a1300;
+  font-family:inherit;font-weight:800;font-size:16px;line-height:1.2;letter-spacing:.06em;text-decoration:none}
+.big{font-size:24px;font-weight:800}
+.ghost{background:transparent;color:#ffc72c;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+@media (max-height:500px){main{gap:8px;padding:12px}h1{font-size:32px}.big{font-size:20px}p,ol{font-size:15px;line-height:1.35}.btn{padding:11px 22px}}
+[hidden]{display:none!important}</style>
+</head>
+<body>
+<main>
+  <h1>Pin<span>shot</span></h1>
+  <p class="big">We've moved!</p>
+  <p>Thanks to the success of the game, we now use a better server.</p>
+  <p>New address: <b id="addr">pinshotgame.pages.dev</b></p>
+  <p id="go" class="muted">Taking you there… Your progress comes with you.</p>
+  <div id="app" hidden>
+    <p class="muted">Your progress comes with you.</p>
+    <ol>
+      <li>Tap <b>OPEN PINSHOT</b>.</li>
+      <li>Install it again from there.</li>
+      <li>Then remove this old app.</li>
+    </ol>
+  </div>
+  <div class="row">
+    <button id="copy" class="btn ghost" type="button">COPY LINK</button>
+    <a id="open" class="btn" href="https://pinshotgame.pages.dev/" target="_blank" rel="noopener">OPEN PINSHOT</a>
+  </div>
+</main>
+<script>(function () {
+  var NEW = "https://pinshotgame.pages.dev/", BASE = "/pinshot/", P = "pinshot-import", PRE = "pinshot.", CACHE = "pinshot", WAIT = 5000;
+  var path = location.pathname;
+  var rest = path.indexOf(BASE) === 0 ? path.slice(BASE.length) : '';
+  rest = rest.replace(/(^|\/)(index|404)\.html$/, '$1');
+  var keep = location.hash.slice(1).split('&').filter(function (x) { return x && x.indexOf(P + '=') !== 0; });
+  function b64url(s) {
+    var bytes = new TextEncoder().encode(s), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  try {
+    var data = {}, n = 0;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i), v = k === null ? null : localStorage.getItem(k);
+      if (k && k.indexOf(PRE) === 0 && k.length <= 64 && v !== null && v.length <= 8192 && n < 32) { data[k] = v; n++; }
+    }
+    if (n) keep.push(P + '=' + b64url(JSON.stringify(data)));
+  } catch (e) {  }
+  var target = NEW + rest + location.search + (keep.length ? '#' + keep.join('&') : '');
+  var open = document.getElementById('open');
+  open.href = target;
+  var copy = document.getElementById('copy');
+  copy.addEventListener('click', function () {
+    function ok() { copy.textContent = 'COPIED!'; }
+    function select() {
+      try { var r = document.createRange(); r.selectNodeContents(document.getElementById('addr')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {  }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(NEW).then(ok, select); return; }
+    } catch (e) {  }
+    select();
+  });
+  function clean() {
+    var jobs = [];
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.filter(function (r) { return r.scope.indexOf(location.origin + BASE) === 0; })
+          .map(function (r) { return r.unregister(); }));
+      }));
+    } catch (e) {  }
+    try { if (window.caches) jobs.push(caches.delete(CACHE)); } catch (e) {  }
+    return Promise.all(jobs).catch(function () { return undefined; });
+  }
+  var done = Promise.race([clean(), new Promise(function (ok) { setTimeout(ok, 2000); })]);
+  function mm(q) { try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; } }
+  var app = navigator.standalone === true || mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || mm('(display-mode: minimal-ui)');
+  if (app) {
+    document.getElementById('go').hidden = true;
+    document.getElementById('app').hidden = false;
+    return;
+  }
+  open.removeAttribute('target');
+  var read = new Promise(function (ok) { setTimeout(ok, WAIT); });
+  Promise.all([done, read]).then(function () { location.replace(target); });
+})();</script>
+</body>
+</html>
